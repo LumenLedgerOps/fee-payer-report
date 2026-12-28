@@ -18,6 +18,14 @@ The last command should produce no differences. Use a fresh filename for each ca
 
 Use `--mainnet` for read-only access to the public Stellar network. Without a network option the command reads stdin. Snapshots do not record the network, so keep the network name in your filename.
 
+## Measure payer concentration
+
+```sh
+stellar-fee-payer-report --top 5 --budget 250 < example.json
+```
+
+The sample contains one payer covering 200 stroops. Its share is 10,000 basis points (100%). Ranking uses total charged fees, with ties ordered by account ID. A zero total produces a null share. Shares round down to whole basis points. The budget still covers all payers. The concentration summary includes the combined charge for the selected payers and the remainder, so the two amounts reconcile to the full sample.
+
 ## Python integration
 
 ```python

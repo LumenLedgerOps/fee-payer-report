@@ -86,6 +86,21 @@ def budget_report(accounts, limit):
     }
 
 
+def concentration(accounts, count):
+    if type(count) is not int or count < 1:
+        raise ValueError("ranking size must be positive")
+    ranked = sorted(accounts, key=lambda k: (-accounts[k]["total"], k))
+    leaders = [{"payer": k, "charged": accounts[k]["total"]} for k in ranked[:count]]
+    total = sum(item["total"] for item in accounts.values())
+    subtotal = sum(row["charged"] for row in leaders)
+    return {
+        "leaders": leaders,
+        "top_charged": subtotal,
+        "other_charged": total - subtotal,
+        "share_bps": subtotal * 10000 // total if total else None,
+    }
+
+
 def fetch(url):
     with urlopen(url, timeout=20) as response:
         return json.load(response)
@@ -93,7 +108,7 @@ def fetch(url):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", action="version", version="%(prog)s 0.1.0")
+    parser.add_argument("--version", action="version", version="%(prog)s 0.2.0")
     parser.add_argument(
         "--save-input", metavar="PATH", help="write replayable input JSON to a new file"
     )
@@ -120,7 +135,16 @@ def main():
         default=None,
         help="fetch 1 to 20 Horizon pages of up to 100 records each",
     )
+    parser.add_argument(
+        "--top",
+        type=natural,
+        metavar="N",
+        help="rank N accounts by fees and report their combined share",
+    )
     args = parser.parse_args()
+    if args.top == 0:
+        parser.error("--top must be positive")
+
     if args.pages is not None and (
         not (args.testnet or args.mainnet) or not 1 <= args.pages <= 20
     ):
@@ -138,9 +162,14 @@ def main():
         )
         failed = False
         result = analyze(data)
+        accounts = result
         if args.budget is not None:
             result = budget_report(result, args.budget)
             failed = result["remaining"] < 0
+        if args.top is not None:
+            if args.budget is None:
+                result = {"accounts": accounts}
+            result["concentration"] = concentration(accounts, args.top)
         output = json.dumps(result, indent=2, sort_keys=True)
         if args.save_input:
             with open(args.save_input, "x", encoding="utf-8") as stream:
