@@ -1,6 +1,7 @@
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -107,6 +108,59 @@ class WorkflowTests(unittest.TestCase):
         result = self.cli("--budget", "199")
         self.assertEqual(result.returncode, 2)
         self.assertEqual(json.loads(result.stdout)["remaining"], -1)
+
+    def test_payer_budgets_report_breaches_and_zero_spend(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "budgets.json"
+            path.write_text(Path("payer-budgets.json").read_text())
+            result = self.cli("--payer-budgets", str(path))
+            self.assertEqual(result.returncode, 2)
+            budgets = json.loads(result.stdout)["payer_budgets"]
+            self.assertEqual(
+                budgets,
+                {
+                    "A": {"limit": 199, "charged": 200, "remaining": -1},
+                    "B": {"limit": 50, "charged": 0, "remaining": 50},
+                },
+            )
+
+            path.write_text('{"A": 200, "B": 50}')
+            result = self.cli("--payer-budgets", str(path))
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_payer_budgets_with_top_use_deduplicated_payer_totals(self):
+        self.data = json.loads(Path("source-breakdown.json").read_text())
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "budgets.json"
+            path.write_text('{"P": 22, "NoTx": 50}')
+            result = self.cli("--payer-budgets", str(path), "--top", "1")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report_data = json.loads(result.stdout)
+        self.assertEqual(report_data["accounts"]["P"]["total"], 22)
+        self.assertEqual(report_data["accounts"]["P"]["sponsored"], 22)
+        self.assertEqual(report_data["accounts"]["P"]["failed"], 5)
+        self.assertEqual(report_data["accounts"]["C1"]["total"], 11)
+        self.assertEqual(report_data["payer_budgets"]["NoTx"]["remaining"], 50)
+        self.assertEqual(report_data["concentration"]["leaders"][0]["charged"], 22)
+        self.assertEqual(report_data["concentration"]["other_charged"], 11)
+
+    def test_invalid_payer_budget_values(self):
+        invalid_budgets = (
+            [],
+            {"": 0},
+            {"   ": 0},
+            {"A": True},
+            {"A": -1},
+            {"A": 1.5},
+            {"A": "1"},
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "budgets.json"
+            for value in invalid_budgets:
+                path.write_text(json.dumps(value))
+                with self.subTest(value=value), self.assertRaises(ValueError):
+                    report.load_payer_budgets(path)
 
     def test_invalid_fee(self):
         for value in (-1, True, 1.5):

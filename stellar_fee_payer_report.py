@@ -95,6 +95,31 @@ def budget_report(accounts, limit):
     }
 
 
+def load_payer_budgets(path):
+    with open(path, encoding="utf-8") as stream:
+        budgets = json.load(stream)
+    if not isinstance(budgets, dict):
+        raise ValueError("expected a JSON object of payer budgets")
+    for payer, limit in budgets.items():
+        if not isinstance(payer, str) or not payer.strip():
+            raise ValueError("payer identifiers must be non-empty strings")
+        if type(limit) is not int or limit < 0:
+            raise ValueError("payer budgets must be non-negative integers")
+    return budgets
+
+
+def payer_budget_report(accounts, budgets):
+    result = {}
+    for payer, limit in budgets.items():
+        charged = accounts.get(payer, {}).get("total", 0)
+        result[payer] = {
+            "limit": limit,
+            "charged": charged,
+            "remaining": limit - charged,
+        }
+    return result
+
+
 def concentration(accounts, count):
     if type(count) is not int or count < 1:
         raise ValueError("ranking size must be positive")
@@ -139,6 +164,11 @@ def main():
         help="exit 2 when total fees exceed this budget",
     )
     parser.add_argument(
+        "--payer-budgets",
+        metavar="FILE",
+        help="check per-payer stroop limits from a JSON object",
+    )
+    parser.add_argument(
         "--pages",
         type=int,
         default=None,
@@ -164,6 +194,9 @@ def main():
     ):
         parser.error("--pages requires --testnet or --mainnet and a value from 1 to 20")
     try:
+        payer_budgets = (
+            load_payer_budgets(args.payer_budgets) if args.payer_budgets else None
+        )
         endpoint = (
             URL.replace("horizon-testnet.stellar.org", "horizon.stellar.org")
             if args.mainnet
@@ -180,9 +213,15 @@ def main():
         if args.budget is not None:
             result = budget_report(result, args.budget)
             failed = result["remaining"] < 0
+        elif args.top is not None or payer_budgets is not None:
+            result = {"accounts": accounts}
+        if payer_budgets is not None:
+            result["payer_budgets"] = payer_budget_report(accounts, payer_budgets)
+            failed = failed or any(
+                item["remaining"] < 0
+                for item in result["payer_budgets"].values()
+            )
         if args.top is not None:
-            if args.budget is None:
-                result = {"accounts": accounts}
             result["concentration"] = concentration(accounts, args.top)
         output = json.dumps(result, indent=2, sort_keys=True)
         if args.save_input:

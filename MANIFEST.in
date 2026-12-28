@@ -1,1 +1,2 @@
-include example.json source-breakdown.json report.py test*.py CONTRIBUTING.md
+include example.json source-breakdown.json payer-budgets.json
+include report.py test*.py CONTRIBUTING.md
