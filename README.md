@@ -2,6 +2,18 @@
 
 Reconcile charged stroops by fee account, including sponsored fees and failed transactions. Counts are limited to supplied transactions.
 
+## Find concentrated spending
+
+[Try the interactive demo](https://lumenledgerops.github.io/.github/#demo/fee-payer-report) · [Contributor task](https://github.com/LumenLedgerOps/fee-payer-report/issues/1)
+
+The top five payers cover 95% of fees. Set Top payers to 1 to see ALPHA’s 40% share.
+
+Choose **Download JSON** in the demo. From this repository, run the following with the downloaded file in your current directory. This example uses synthetic records and requires only Python 3.11 or newer.
+
+```sh
+python3 report.py --top 5 < fee-payer-report-demo.snapshot.json
+```
+
 ## Install the preview
 
 From a source checkout on Python 3.11 or newer, run these commands in a virtual environment. The installed command has no runtime dependencies beyond Python.
