@@ -1,0 +1,18 @@
+{
+  "_embedded": {
+    "records": [
+      {
+        "fee_account": "A",
+        "source_account": "A",
+        "fee_charged": "100",
+        "successful": true
+      },
+      {
+        "fee_account": "A",
+        "source_account": "B",
+        "fee_charged": "100",
+        "successful": false
+      }
+    ]
+  }
+}
