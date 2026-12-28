@@ -1,135 +1,27 @@
-"""Reconcile charged stroops by fee account, including sponsored fees and failed transactions."""
+"""Compatibility entry point for source checkouts."""
 
-import argparse
-import json
-import sys
-from urllib.parse import urlencode
-from urllib.request import urlopen
+from stellar_fee_payer_report import (
+    URL,
+    analyze,
+    budget_report,
+    fetch,
+    fetch_pages,
+    main,
+    natural,
+    records,
+    unique,
+)
 
-URL = "https://horizon-testnet.stellar.org/transactions?order=desc&limit=100&include_failed=true"
-
-
-def records(data):
-    rows = data["_embedded"]["records"]
-    if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
-        raise ValueError("expected an array of Horizon records")
-    return rows
-
-
-def fetch_pages(count, fetch):
-    combined = []
-    cursors = set()
-    url = URL
-    for index in range(count):
-        batch = records(fetch(url))
-        if not batch:
-            break
-        combined.extend(batch)
-        if index + 1 < count:
-            cursor = batch[-1]["paging_token"]
-            if not cursor or cursor in cursors:
-                raise ValueError("missing or stalled Horizon cursor")
-            cursors.add(cursor)
-            url = URL + "&" + urlencode({"cursor": cursor})
-    return {"_embedded": {"records": combined}}
-
-
-def unique(rows):
-    seen = {}
-    for record in rows:
-        key = record.get("hash")
-        if key is not None:
-            if not isinstance(key, str) or not key:
-                raise ValueError("invalid hash")
-            if key in seen:
-                if seen[key] != record:
-                    raise ValueError(f"conflicting records for {key}")
-                continue
-            seen[key] = record
-        yield record
-
-
-def natural(value):
-    if (
-        type(value) not in (str, int)
-        or not str(value).isascii()
-        or not str(value).isdigit()
-    ):
-        raise ValueError("expected a non-negative integer")
-    return int(value)
-
-
-def analyze(data):
-    rows = records(data)
-    accounts = {}
-    for tx in unique(rows):
-        if type(tx["successful"]) is not bool:
-            raise ValueError("successful must be boolean")
-        payer = tx["fee_account"]
-        item = accounts.setdefault(payer, {"total": 0, "sponsored": 0, "failed": 0})
-        fee = natural(tx["fee_charged"])
-        item["total"] += fee
-        if payer != tx["source_account"]:
-            item["sponsored"] += fee
-        if not tx["successful"]:
-            item["failed"] += fee
-    return accounts
-
-
-def budget_report(accounts, limit):
-    total = sum(a["total"] for a in accounts.values())
-    return {
-        "accounts": accounts,
-        "charged": total,
-        "budget": limit,
-        "remaining": limit - total,
-    }
-
-
-def fetch(url):
-    with urlopen(url, timeout=20) as response:
-        return json.load(response)
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--testnet",
-        action="store_true",
-        help="read from Stellar Testnet instead of stdin",
-    )
-    parser.add_argument(
-        "--budget",
-        type=natural,
-        metavar="STROOPS",
-        help="exit 2 when total fees exceed this budget",
-    )
-    parser.add_argument(
-        "--pages",
-        type=int,
-        default=None,
-        help="fetch 1 to 20 Testnet pages of up to 100 records each",
-    )
-    args = parser.parse_args()
-    if args.pages is not None and (not args.testnet or not 1 <= args.pages <= 20):
-        parser.error("--pages requires --testnet and a value from 1 to 20")
-    try:
-        data = (
-            fetch_pages(args.pages or 1, fetch)
-            if args.testnet
-            else json.load(sys.stdin)
-        )
-        failed = False
-        result = analyze(data)
-        if args.budget is not None:
-            result = budget_report(result, args.budget)
-            failed = result["remaining"] < 0
-        print(json.dumps(result, indent=2, sort_keys=True))
-        return 2 if failed else 0
-    except (OSError, KeyError, ValueError, TypeError, ArithmeticError) as error:
-        print(f"Cannot process Horizon data: {error}", file=sys.stderr)
-        return 1
-
-
+__all__ = [
+    "URL",
+    "analyze",
+    "budget_report",
+    "fetch",
+    "fetch_pages",
+    "main",
+    "natural",
+    "records",
+    "unique",
+]
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

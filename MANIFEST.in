@@ -1,0 +1,1 @@
+include example.json report.py test*.py CONTRIBUTING.md
