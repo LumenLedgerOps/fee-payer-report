@@ -1,12 +1,8 @@
 # Contributing to fee-payer-report
 
-## Break down sponsored fees by source account
+## Find an open task
 
-A payer operating a fee service needs to attribute spending across clients. Add an optional breakdown nested under each payer.
-
-Use fee_account and source_account. Report successful and failed sponsored costs separately. Test two clients, a self-paid transaction and a repeated transaction hash. Subtotals must reconcile to sponsored.
-
-Check [open issues](https://github.com/LumenLedgerOps/fee-payer-report/issues) for current work. Other use cases are welcome.
+Browse [open issues](https://github.com/LumenLedgerOps/fee-payer-report/issues). Check for linked pull requests and recent discussion before starting. If you plan to work on an issue, describe your approach there so contributors can coordinate. To suggest a new feature, include a concrete Stellar workflow and a small synthetic example.
 
 ## Reproduce a problem
 
@@ -23,7 +19,7 @@ python3 -m unittest -v
 python3 report.py < example.json
 ```
 
-[Try the demo](https://lumenledgerops.github.io/.github/#demo/fee-payer-report) and compare it with the [first example in the README](README.md). See [issue #1](https://github.com/LumenLedgerOps/fee-payer-report/issues/1) for the task status and discussion. If you plan to work on it, share your approach there so other contributors can coordinate.
+[Try the demo](https://lumenledgerops.github.io/.github/#demo/fee-payer-report) and compare it with the [first example in the README](README.md).
 
 ## Submit a change
 

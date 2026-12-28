@@ -4,7 +4,7 @@ Reconcile charged stroops by fee account, including sponsored fees and failed tr
 
 ## Find concentrated spending
 
-[Try the interactive demo](https://lumenledgerops.github.io/.github/#demo/fee-payer-report) · [Contributor task](https://github.com/LumenLedgerOps/fee-payer-report/issues/1)
+[Try the interactive demo](https://lumenledgerops.github.io/.github/#demo/fee-payer-report) · [Open issues](https://github.com/LumenLedgerOps/fee-payer-report/issues)
 
 The top five payers cover 95% of fees. Set Top payers to 1 to see ALPHA’s 40% share.
 
