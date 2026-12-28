@@ -59,7 +59,7 @@ def natural(value):
     return int(value)
 
 
-def analyze(data):
+def analyze(data, source_breakdown=False):
     rows = records(data)
     accounts = {}
     for tx in unique(rows):
@@ -67,10 +67,19 @@ def analyze(data):
             raise ValueError("successful must be boolean")
         payer = tx["fee_account"]
         item = accounts.setdefault(payer, {"total": 0, "sponsored": 0, "failed": 0})
+        if source_breakdown:
+            item.setdefault("source_accounts", {})
         fee = natural(tx["fee_charged"])
         item["total"] += fee
         if payer != tx["source_account"]:
             item["sponsored"] += fee
+            if source_breakdown:
+                source = item["source_accounts"].setdefault(
+                    tx["source_account"],
+                    {"sponsored": 0, "successful": 0, "failed": 0},
+                )
+                source["sponsored"] += fee
+                source["successful" if tx["successful"] else "failed"] += fee
         if not tx["successful"]:
             item["failed"] += fee
     return accounts
@@ -141,6 +150,11 @@ def main():
         metavar="N",
         help="rank N accounts by fees and report their combined share",
     )
+    parser.add_argument(
+        "--source-breakdown",
+        action="store_true",
+        help="break sponsored fees down by source account and transaction outcome",
+    )
     args = parser.parse_args()
     if args.top == 0:
         parser.error("--top must be positive")
@@ -161,7 +175,7 @@ def main():
             else json.load(sys.stdin)
         )
         failed = False
-        result = analyze(data)
+        result = analyze(data, source_breakdown=args.source_breakdown)
         accounts = result
         if args.budget is not None:
             result = budget_report(result, args.budget)

@@ -62,6 +62,46 @@ class WorkflowTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "conflicting"):
             report.analyze(self.data)
 
+    def test_sponsored_source_breakdown(self):
+        data = json.loads(Path("source-breakdown.json").read_text())
+        self.data = data
+
+        default = report.analyze(data)
+        self.assertNotIn("source_accounts", default["P"])
+
+        result = self.cli("--source-breakdown")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        accounts = json.loads(result.stdout)
+        self.assertEqual(
+            accounts["P"],
+            {
+                "failed": 5,
+                "source_accounts": {
+                    "C1": {"failed": 3, "sponsored": 13, "successful": 10},
+                    "C2": {"failed": 2, "sponsored": 9, "successful": 7},
+                },
+                "sponsored": 22,
+                "total": 22,
+            },
+        )
+        self.assertEqual(
+            accounts["P"]["sponsored"],
+            sum(
+                source["sponsored"]
+                for source in accounts["P"]["source_accounts"].values()
+            ),
+        )
+        self.assertEqual(
+            accounts["P"]["sponsored"],
+            sum(
+                source["successful"] + source["failed"]
+                for source in accounts["P"]["source_accounts"].values()
+            ),
+        )
+        self.assertEqual(accounts["C1"]["total"], 11)
+        self.assertEqual(accounts["C1"]["sponsored"], 0)
+        self.assertEqual(accounts["C1"]["source_accounts"], {})
+
     def test_budget_threshold(self):
         self.assertEqual(self.cli("--budget", "200").returncode, 0)
         result = self.cli("--budget", "199")

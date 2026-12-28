@@ -80,6 +80,46 @@ Account A pays 200 stroops against a budget of 250. The failed transaction is al
 
 The live query includes failed transactions. Sponsored means the fee account differs from the source account. Total includes each transaction once. One XLM equals 10,000,000 stroops. A budget applies to the supplied window across all payers. Exceeding it returns status 2 with the report. Equality passes.
 
+## Break down sponsored fees by source account
+
+Use `--source-breakdown` to add a `source_accounts` mapping under each payer. Each source account reports sponsored fees split by successful and failed transactions; self-paid fees remain in the payer's totals but are excluded from this mapping. Duplicate transaction hashes are counted once.
+
+```sh
+python3 report.py --source-breakdown < source-breakdown.json
+```
+
+In this synthetic example, payer P sponsored 22 stroops for clients C1 and C2. C1 also paid 11 stroops itself; that fee appears under C1's payer totals, not P's sponsored breakdown.
+
+```json
+{
+  "C1": {
+    "failed": 0,
+    "source_accounts": {},
+    "sponsored": 0,
+    "total": 11
+  },
+  "P": {
+    "failed": 5,
+    "source_accounts": {
+      "C1": {
+        "failed": 3,
+        "sponsored": 13,
+        "successful": 10
+      },
+      "C2": {
+        "failed": 2,
+        "sponsored": 9,
+        "successful": 7
+      }
+    },
+    "sponsored": 22,
+    "total": 22
+  }
+}
+```
+
+For each source account, `sponsored` equals `successful + failed`; the source-account subtotals reconcile to the payer's `sponsored` amount. Without the option, report fields and output remain unchanged.
+
 ## Read Stellar Testnet
 
 ```sh

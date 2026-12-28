@@ -1,0 +1,48 @@
+{
+  "_embedded": {
+    "records": [
+      {
+        "hash": "client-1-success",
+        "successful": true,
+        "fee_account": "P",
+        "source_account": "C1",
+        "fee_charged": "10"
+      },
+      {
+        "hash": "client-1-failed",
+        "successful": false,
+        "fee_account": "P",
+        "source_account": "C1",
+        "fee_charged": "3"
+      },
+      {
+        "hash": "client-2-success",
+        "successful": true,
+        "fee_account": "P",
+        "source_account": "C2",
+        "fee_charged": "7"
+      },
+      {
+        "hash": "client-2-failed",
+        "successful": false,
+        "fee_account": "P",
+        "source_account": "C2",
+        "fee_charged": "2"
+      },
+      {
+        "hash": "self-paid",
+        "successful": true,
+        "fee_account": "C1",
+        "source_account": "C1",
+        "fee_charged": "11"
+      },
+      {
+        "hash": "client-1-success",
+        "successful": true,
+        "fee_account": "P",
+        "source_account": "C1",
+        "fee_charged": "10"
+      }
+    ]
+  }
+}
