@@ -132,6 +132,42 @@ In this synthetic example, payer P sponsored 22 stroops for clients C1 and C2. C
 
 For each source account, `sponsored` equals `successful + failed`; the source-account subtotals reconcile to the payer's `sponsored` amount. Without the option, report fields and output remain unchanged.
 
+## Check individual payer budgets
+
+Pass a local JSON object mapping fee account IDs to non-negative integer stroop limits. Configured payers without transactions are included with zero charged. Other payers remain in the ordinary account totals. A breach of either an individual limit or `--budget` returns status 2 with the JSON report; equality passes.
+
+```sh
+python3 report.py --payer-budgets payer-budgets.json < example.json
+```
+
+In this synthetic example, payer A is charged 200 stroops against a limit of 199, while configured payer B has no charges and retains all 50 stroops.
+
+```json
+{
+  "accounts": {
+    "A": {
+      "failed": 100,
+      "sponsored": 100,
+      "total": 200
+    }
+  },
+  "payer_budgets": {
+    "A": {
+      "charged": 200,
+      "limit": 199,
+      "remaining": -1
+    },
+    "B": {
+      "charged": 0,
+      "limit": 50,
+      "remaining": 50
+    }
+  }
+}
+```
+
+`--payer-budgets` can be combined with `--budget` and `--top`. All reports use the same deduplicated payer totals; no budget state is persisted.
+
 ## Read Stellar Testnet
 
 ```sh
